@@ -1,0 +1,47 @@
+package com.example.shorts.mixin;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.resources.ResourceLocation;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+// Replaces the spinning main menu background with a photo that follows the mouse
+@Mixin(Screen.class)
+public class MenuBackgroundMixin {
+    @Unique private static final ResourceLocation PHOTO =
+            ResourceLocation.fromNamespaceAndPath("shortscraft", "textures/gui/menu.png");
+    @Unique private static final int IMG_W = 1920, IMG_H = 1280;
+    @Unique private static float moveX, moveY;
+
+    @Inject(method = "renderPanorama", at = @At("HEAD"), cancellable = true)
+    private void shortscraft$photo(GuiGraphics graphics, float delta, CallbackInfo info) {
+        if (!((Object) this instanceof TitleScreen)) return;
+        info.cancel();
+
+        Minecraft mc = Minecraft.getInstance();
+        int sw = graphics.guiWidth(), sh = graphics.guiHeight();
+        // make the picture a bit bigger than the screen so it has room to move
+        float scale = Math.max((float) sw / IMG_W, (float) sh / IMG_H) * 1.1f;
+        int w = (int) Math.ceil(IMG_W * scale), h = (int) Math.ceil(IMG_H * scale);
+
+        float mouseX = (float) (mc.mouseHandler.xpos() / mc.getWindow().getScreenWidth()) - 0.5f;
+        float mouseY = (float) (mc.mouseHandler.ypos() / mc.getWindow().getScreenHeight()) - 0.5f;
+        // glide towards the mouse instead of jumping
+        moveX += (Math.max(-0.5f, Math.min(0.5f, mouseX)) - moveX) * 0.08f;
+        moveY += (Math.max(-0.5f, Math.min(0.5f, mouseY)) - moveY) * 0.08f;
+
+        mc.getTextureManager().getTexture(PHOTO).setFilter(true, false);
+        graphics.pose().pushPose();
+        graphics.pose().translate((sw - w) * (0.5f + moveX), (sh - h) * (0.5f + moveY), 0);
+        graphics.blit(PHOTO, 0, 0, w, h, 0, 0, IMG_W, IMG_H, IMG_W, IMG_H);
+        graphics.pose().popPose();
+        // slight shade so the buttons and text are easy to read
+        graphics.fill(0, 0, sw, sh, 0x30000000);
+    }
+}

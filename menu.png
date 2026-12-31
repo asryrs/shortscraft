@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "shortscraft",
+  "version": "${version}",
+  "name": "ShortsCraft",
+  "description": "YouTube Shorts on your Minecraft screen",
+  "environment": "client",
+  "mixins": ["shortscraft.client.mixins.json"],
+  "entrypoints": { "client": ["com.example.shorts.ShortsMod"] },
+  "depends": { "minecraft": "1.21.1", "fabricloader": ">=0.16.0", "fabric-api": "*", "mcef": "*" }
+}
